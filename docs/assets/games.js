@@ -59,7 +59,7 @@ window.Games = (function () {
       { kind: 'do', n: 1, make: mostly(one('-', [5, 8], [1, 4], F, 9), one(null, [0, 9], [1, 9], D, 9), .75) },
       { kind: 'do', n: 1, make: chain(2, [0, 9], [1, 6], FD, 9, anyFive) } ] },
     4: { edge: '#e8a317', levels: [
-      { kind: 'show', n: 2, make: () => ({ a: rnd(11, 99), ops: [] }) },
+      { kind: 'show', n: 2, make: () => ({ a: Math.random() < .25 ? 10 * rnd(1, 9) : rnd(10, 99), ops: [] }) },   // round tens too (10, 20 …)
       { kind: 'read', n: 2, make: () => ({ a: rnd(10, 99), ops: [] }) },
       { kind: 'show', n: 3, make: () => ({ a: rnd(100, 999), ops: [] }) },
       { kind: 'do', n: 2, make: one(null, [10, 89], [10, 88], D, 99) } ] },

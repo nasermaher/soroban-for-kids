@@ -36,6 +36,15 @@ main.reading #moon,main.reading #go{visibility:hidden}
 #rod svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 0 rgba(29,42,77,.18))}
 #rod polygon{cursor:pointer}
 #rod.ro polygon{pointer-events:none;cursor:default}
+[hidden]{display:none!important}
+#rod2{height:100%;max-height:600px;aspect-ratio:250/300}
+#rod2 .row,#ghost .row{display:flex;gap:10px;height:100%}
+#rod2 .row>div,#ghost .row>div{flex:1;min-width:0}
+#rod2 svg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 0 rgba(29,42,77,.18))}
+#rod2 polygon{cursor:pointer}
+#rod2.ro polygon{pointer-events:none;cursor:default}
+#rod2.yes svg{animation:glow .6s ease-out}
+#ghost.two{aspect-ratio:250/300}
 #ghost{height:55%;aspect-ratio:120/300;opacity:0;transition:opacity .3s;width:0}
 #ghost.on{opacity:.8;width:auto}
 #ghost svg{width:100%;height:100%;display:block}
@@ -105,6 +114,7 @@ a.stg.new{animation:pulse 1.6s ease-in-out 3;transform-box:border-box}
   </div>
   <div class="stage">
     <div id="rod" aria-label="عمود السوروبان: المس الخرزات"></div>
+    <div id="rod2" hidden aria-label="عمودان: العشرات والآحاد"></div>
     <div id="ghost" aria-hidden="true"></div>
   </div>
   <div class="bar">
@@ -154,7 +164,7 @@ else {
   const PATTERN = ['show', 'show', 'show', 'read', 'read']; // turns repeat in this order (levels 1–2)
   const LADDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0];
   const LADDER_ICON = '<svg width="28" height="30" viewBox="0 0 28 30"><path d="M6 2v26M22 2v26M6 8h16M6 15h16M6 22h16" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>';
-  const BADGES = ['5', '9', LADDER_ICON];
+  const BADGES = ['5', '9', LADDER_ICON, '10'];
   const N = '#1d2a4d';
   // Surprise stickers: original simple drawings, each with its own end-screen colour.
   const STICKERS = [
@@ -175,7 +185,7 @@ else {
   // Fair shuffle (Fisher–Yates). sort(() => Math.random() - .5) is biased: it left the answer first 44% of the time.
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const $ = id => document.getElementById(id);
-  const main = $('main'), num = $('num'), dots = $('dots'), rodEl = $('rod'), ghost = $('ghost'), count = $('count'), choices = $('choices');
+  const main = $('main'), num = $('num'), dots = $('dots'), ghost = $('ghost'), count = $('count'), choices = $('choices');
 
   // ---- saved state (this browser only) ----
   const blank = () => ({ level: 1, open: 1, nums: {}, up: [0, 0], down: [0, 0], crossRun: 0, firstRun: 0, moon: 0, dodge: 0, read: [0, 0], album: 0, order: [], last: -1, wrong: {}, moonAt: {} });
@@ -210,6 +220,7 @@ else {
   const drawDots = n => {
     const r = 9, gap = 24, extra = n % 5;
     let s = '', x = 6;
+    if (n === 10) { dots.innerHTML = `<svg viewBox="0 0 270 60">${[0, 136].map(x0 => `<rect x="${x0 + 2}" y="6" width="126" height="48" rx="14" fill="#2f7fd0"/>` + [0, 1, 2, 3, 4].map(i => `<circle cx="${x0 + 18 + i * 24}" cy="30" r="9" fill="#fff"/>`).join('')).join('')}</svg>`; return; }
     if (n === 0) { s = '<rect x="4" y="10" width="48" height="40" rx="10" fill="none" stroke="#1d2a4d" stroke-width="3" stroke-dasharray="6 6"/>'; x = 56; }
     if (n >= 5) {
       s += `<rect x="2" y="6" width="${5 * gap + 6}" height="48" rx="14" fill="#2f7fd0"/>`;
@@ -234,15 +245,32 @@ else {
   // ---- game state ----
   let target = 3, from = 0, misses = 0, started = 0, ended = false, ghostTimer = null, retry = null, ladderI = 0, mode = 'show', turn = 0, busy = false;
   const begin = () => { if (!started) started = Date.now(); };
-  const r = Soroban.rod(rodEl, { onChange: () => { begin(); tick(); } });
+  // Levels 1–3: one rod. Level 4 («10», lesson 3): two rods, tens on the left (Soroban.row).
+  const r1 = Soroban.rod($('rod'), { onChange: () => { begin(); tick(); } });
+  const r2 = Soroban.row($('rod2'), { n: 2, onChange: () => { begin(); tick(); } });
+  let r = r1, rodEl = $('rod');
+  const useRods = l => {
+    const two = l === 4;
+    $('rod').hidden = two; $('rod2').hidden = !two; ghost.classList.toggle('two', two);
+    r = two ? r2 : r1; rodEl = two ? $('rod2') : $('rod');
+  };
+  const sv = (v, t) => S.level === 4 ? Soroban.rowSvg(v, 2, t) : Soroban.svg(v, t);
   const hi = v => v >= 5;
-  const pool = () => S.level === 1 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const pool = () => S.level === 1 ? [0, 1, 2, 3, 4, 5] : S.level === 4 ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   const any = a => a[Math.floor(Math.random() * a.length)];
 
   // «أرني»: next number. Half the time on the other side of five from the beads, so the child keeps
   // practising the crossing. A number missed twice comes back two turns later, from the same side.
   const pick = () => {
     if (S.level === 3) { const n = LADDER[ladderI % LADDER.length]; ladderI++; return n; }
+    if (S.level === 4) {
+      // «10»: the move from 9 to 10 (empty the units, one bead next door) and back again, often.
+      const cur = r.get();
+      if (retry) { retry.c--; if (retry.c <= 0) { const t = retry.t; retry = null; if (t !== cur) return t; } }
+      if (cur === 9 && Math.random() < .7) return 10;
+      if (cur !== 10 && Math.random() < .35) return 10;
+      return any([0, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9].filter(n => n !== cur));
+    }
     const P = pool(), cur = r.get();
     if (retry) {
       retry.c--;
@@ -268,7 +296,8 @@ else {
     mode = 'read'; target = n; misses = 0; stopGhost();
     r.set(n); rodEl.classList.add('ro'); main.classList.add('reading');
     const twin = n >= 5 ? n - 5 : n + 5;
-    const opts = [twin, n + 1, n - 1, n + 2, n - 2].filter((x, i, a) => P.includes(x) && x !== n && a.indexOf(x) === i).slice(0, 2);
+    const near = S.level === 4 && n === 10 ? [1, 0, 9] : S.level === 4 && n === 1 ? [10, 0, 2] : [twin, n + 1, n - 1, n + 2, n - 2];
+    const opts = near.filter((x, i, a) => P.includes(x) && x !== n && a.indexOf(x) === i).slice(0, 2);
     const all = shuffle([n, ...opts]);
     choices.innerHTML = all.map(x => `<button data-v="${x}" aria-label="${x}">${x}</button>`).join('');
   };
@@ -282,6 +311,7 @@ else {
 
   const setLevel = l => {
     S.level = l; save(); drawLevels(); retry = null;
+    useRods(l);
     if (l === 3) { ladderI = 0; r.set(0); }
     show(pick());
   };
@@ -290,11 +320,11 @@ else {
   const stopGhost = () => { clearInterval(ghostTimer); ghostTimer = null; ghost.classList.remove('on'); ghost.innerHTML = ''; };
   const flipGhost = () => {
     const a = r.get(); let k = 0;
-    ghost.innerHTML = Soroban.svg(a, target); ghost.classList.add('on');
+    ghost.innerHTML = sv(a, target); ghost.classList.add('on');
     clearInterval(ghostTimer);
     ghostTimer = setInterval(() => {
-      k++; ghost.innerHTML = k % 2 ? Soroban.svg(target) : Soroban.svg(a, target);
-      if (k >= 6) { clearInterval(ghostTimer); ghost.innerHTML = Soroban.svg(target); }
+      k++; ghost.innerHTML = k % 2 ? sv(target) : sv(a, target);
+      if (k >= 6) { clearInterval(ghostTimer); ghost.innerHTML = sv(target); }
     }, 700);
   };
   // Steps from a to t, one move at a time: the top bead FIRST, then the lower beads one by one.
@@ -305,16 +335,26 @@ else {
     while (v % 5 !== t % 5) { v += v % 5 < t % 5 ? 1 : -1; steps.push(v); }
     return steps;
   };
+  // Two rods: change the units first only when the tens stay; otherwise empty the units, move the tens bead, then fill the units.
+  const stepsAny = (a, t) => {
+    if (S.level !== 4) return stepsTo(a, t);
+    const ta = Math.floor(a / 10), tt = Math.floor(t / 10), out = [a];
+    const push = v => { if (out[out.length - 1] !== v) out.push(v); };
+    if (ta === tt) { stepsTo(a % 10, t % 10).slice(1).forEach(u => push(10 * ta + u)); return out; }
+    push(10 * ta); push(10 * tt);
+    stepsTo(0, t % 10).slice(1).forEach(u => push(10 * tt + u));
+    return out;
+  };
   const stepGhost = () => {
-    const steps = stepsTo(r.get(), target);
+    const steps = stepsAny(r.get(), target);
     let k = 0, rounds = 0;
-    ghost.innerHTML = Soroban.svg(steps[0], target); ghost.classList.add('on');
+    ghost.innerHTML = sv(steps[0], target); ghost.classList.add('on');
     clearInterval(ghostTimer);
     ghostTimer = setInterval(() => {
       k++;
-      if (k >= steps.length + 1) { k = 0; rounds++; if (rounds >= 2) { clearInterval(ghostTimer); ghost.innerHTML = Soroban.svg(target); return; } }
+      if (k >= steps.length + 1) { k = 0; rounds++; if (rounds >= 2) { clearInterval(ghostTimer); ghost.innerHTML = sv(target); return; } }
       const s = steps[Math.min(k, steps.length - 1)];
-      ghost.innerHTML = Soroban.svg(s, s === target ? null : target);
+      ghost.innerHTML = sv(s, s === target ? null : target);
       if (k > 0 && k < steps.length) tone(520 + k * 40, 0, .07, .05);
     }, 950);
   };
@@ -336,7 +376,7 @@ else {
   const record = first => {
     const k = String(target), n = S.nums[k] || (S.nums[k] = [0, 0, 0]); // [shown, first-try, total misses]
     n[0]++; if (first) n[1]++; n[2] += misses;
-    if (hi(from) !== hi(target)) {
+    if (S.level !== 4 && hi(from) !== hi(target)) {
       const c = hi(target) ? S.up : S.down; c[0]++; if (first) c[1]++;
       S.crossRun = first ? S.crossRun + 1 : 0;
     }
@@ -345,7 +385,8 @@ else {
     let unlocked = 0;
     if (S.level === 1 && S.open < 2 && S.crossRun >= UNLOCK2) { S.open = 2; unlocked = 2; }
     if (S.level === 2 && S.open < 3 && S.firstRun >= UNLOCK3) { S.open = 3; unlocked = 3; }
-    if (S.level === 3 && S.firstRun >= UNLOCK3 && Games.openStages() < 2) { Games.openStage(2); drawLevels(); } // the ladder mastered: stage 2 opens (the stage button pulses)
+    if (S.level === 3 && S.open < 4 && S.firstRun >= UNLOCK3) { S.open = 4; unlocked = 4; }   // the ladder mastered: «10» opens
+    if (S.level === 4 && S.firstRun >= UNLOCK3 && Games.openStages() < 2) { Games.openStage(2); drawLevels(); } // «10» mastered: stage 2 opens (the stage button pulses)
     save();
     return unlocked;
   };
@@ -406,7 +447,7 @@ else {
     } else {
       misses++;
       b.disabled = true; // the wrong numeral fades away; no red, no sound
-      rodEl.innerHTML = Soroban.svg(target, 0); // pulse the beads that touch the bar: "count these"
+      r.hint(0); // pulse the beads that touch the bar: "count these"
     }
   });
 
@@ -418,7 +459,7 @@ else {
     const before = r.get();
     S.moon++;
     S.moonAt[target] = (S.moonAt[target] || 0) + 1;
-    if (S.level !== 3 && hi(before) !== hi(target)) { S.dodge++; retry = { t: target, c: 2, fromHi: hi(before) }; }
+    if (S.level !== 3 && S.level !== 4 && hi(before) !== hi(target)) { S.dodge++; retry = { t: target, c: 2, fromHi: hi(before) }; }
     save();
     r.set(0); tone(440, 0, .15, .08);
     if (S.level === 3) { ladderI = 0; show(pick()); } else from = 0;
@@ -460,7 +501,7 @@ else {
 
   const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '—';
   const drawParent = () => {
-    const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => {
+    const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => {
       const d = S.nums[n] || [0, 0, 0];
       const weak = d[0] >= 3 && d[1] / d[0] < .6;
       // the two most frequent wrong values, e.g. "0 ×12، 2 ×3"
@@ -471,8 +512,8 @@ else {
       <h2>ركن الوالد</h2>
       <p class="soft">البيانات محفوظة في متصفح هذا الجهاز فقط، ولا تُرسل لأي مكان.</p>
       <h3>المستوى</h3>
-      <div class="row">${['1: الأعداد 0–5', '2: الأعداد 0–9', '3: السلّم 0–9–0'].map((t, i) => `<button class="pb" data-pl="${i + 1}" aria-pressed="${S.level === i + 1}">${t}</button>`).join('')}</div>
-      <p class="soft">ينفتح المستوى 2 وحده بعد ${UNLOCK2} عبورات للخمسة صحيحة من أول محاولة على التوالي، والمستوى 3 بعد ${UNLOCK3} إجابات صحيحة من أول محاولة على التوالي في المستوى 2. اختيارك هنا يفتح المستوى مباشرة.</p>
+      <div class="row">${['1: الأعداد 0–5', '2: الأعداد 0–9', '3: السلّم 0–9–0', '4: العشرة 0–10 (عمودان)'].map((t, i) => `<button class="pb" data-pl="${i + 1}" aria-pressed="${S.level === i + 1}">${t}</button>`).join('')}</div>
+      <p class="soft">ينفتح المستوى 2 وحده بعد ${UNLOCK2} عبورات للخمسة صحيحة من أول محاولة على التوالي، والمستوى 3 بعد ${UNLOCK3} إجابات صحيحة من أول محاولة على التوالي في المستوى 2، والمستوى 4 (العشرة) بعد ${UNLOCK3} في السلّم، والمرحلة 2 بعد ${UNLOCK3} في العشرة. اختيارك هنا يفتح المستوى مباشرة.</p>
       <h3>عبور الخمسة («أرني»)</h3>
       <table><thead><tr><th>الاتجاه</th><th>مرات</th><th>من أول محاولة</th></tr></thead><tbody>
         <tr><td>صعودًا (مثل 4 ← 5): تنزل العلوية</td><td class="n">${S.up[0]}</td><td class="n">${pct(S.up[1], S.up[0])}</td></tr>
@@ -511,7 +552,11 @@ else {
   });
 
   drawLevels();
-  if (S.level === 3) { r.set(0); show(pick()); } else show(3);
+  // A child who reached stage 2 before «10» existed gets it too (it is the end of stage 1, lesson 3).
+  if (Games.openStages() >= 2 && S.open < 4) { S.open = 4; save(); }
+  useRods(S.level);
+  drawLevels();
+  if (S.level === 3 || S.level === 4) { r.set(0); show(pick()); } else show(3);
 }
 </script>
 </body>
