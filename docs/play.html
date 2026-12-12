@@ -69,6 +69,13 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .tile svg{width:100%;height:100%;display:block}
 .tile.shadow svg{filter:brightness(0) opacity(.22)}
 .tile.shadow{background:#fff;outline:3px dashed rgba(29,42,77,.3)}
+/* Stage picker (stages 2–7 run in assets/games.js) */
+a.stg{display:grid;place-items:center;min-width:44px;min-height:44px;border-radius:999px;background:rgba(255,255,255,.55)}
+a.stg.new{animation:pulse 1.6s ease-in-out 3;transform-box:border-box}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;width:min(100%,440px);margin:auto}
+.tilek{aspect-ratio:1;border-radius:22px;display:grid;place-items:center;font:700 clamp(40px,10vw,64px)/1 "Baloo Bhaijaan 2",system-ui,sans-serif;color:#fff;text-decoration:none;box-shadow:0 6px 0 rgba(29,42,77,.25)}
+.tilek.off{background:#ece5c8;color:rgba(29,42,77,.3);box-shadow:none}
+#picker{z-index:12}
 /* Parent corner: words are fine here */
 #parent{position:fixed;inset:0;background:#fff;color:var(--ink);z-index:10;display:none;overflow:auto;font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;user-select:text;-webkit-user-select:text}
 #parent.on{display:block}
@@ -136,8 +143,11 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 <section id="parent" role="dialog" aria-label="ركن الوالد"><div class="in" id="pin"></div></section>
 
 <script src="assets/soroban.js"></script>
+<script src="assets/games.js"></script>
 <script>
-{
+// play.html?stage=2…7 hands the page to the stage engine (assets/games.js); stage 1 below is unchanged.
+if (Games.wanted()) Games.start(Games.wanted());
+else {
   const SESSION_MS = 5 * 60 * 1000;
   const UNLOCK2 = 5;   // first-try crossings of five in a row to open 0–9
   const UNLOCK3 = 8;   // first-try answers in a row on 0–9 to open the ladder
@@ -212,8 +222,10 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 
   // ---- level badges ----
   const drawLevels = () => {
-    $('lv').innerHTML = BADGES.map((b, i) => `<button data-l="${i + 1}" aria-label="المستوى ${i + 1}" aria-pressed="${S.level === i + 1}" ${i + 1 > S.open ? 'disabled' : ''}>${b}</button>`).join('');
+    $('lv').innerHTML = BADGES.map((b, i) => `<button data-l="${i + 1}" aria-label="المستوى ${i + 1}" aria-pressed="${S.level === i + 1}" ${i + 1 > S.open ? 'disabled' : ''}>${b}</button>`).join('') + Games.pickerLink();
   };
+  // Stages 2–7: a link (not a button, so the level handler ignores it) that opens the stage picker.
+  $('lv').addEventListener('click', e => { if (e.target.closest('[data-stages]')) { e.preventDefault(); Games.picker(document.body); } });
   $('lv').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || b.disabled) return;
     setLevel(+b.dataset.l);
@@ -333,6 +345,7 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
     let unlocked = 0;
     if (S.level === 1 && S.open < 2 && S.crossRun >= UNLOCK2) { S.open = 2; unlocked = 2; }
     if (S.level === 2 && S.open < 3 && S.firstRun >= UNLOCK3) { S.open = 3; unlocked = 3; }
+    if (S.level === 3 && S.firstRun >= UNLOCK3 && Games.openStages() < 2) { Games.openStage(2); drawLevels(); } // the ladder mastered: stage 2 opens (the stage button pulses)
     save();
     return unlocked;
   };
@@ -473,6 +486,10 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
       <h3>كل عدد («أرني»)</h3>
       <table><thead><tr><th>العدد</th><th>مرات</th><th>من أول محاولة</th><th>محاولات خاطئة</th><th>وضع بدلًا منه</th></tr></thead><tbody>${rows}</tbody></table>
       <p class="soft">الصفوف الملوّنة: ظهر العدد 3 مرات على الأقل، وأصاب فيه من أول محاولة أقل من 60%.</p>
+      <h3>المراحل 2–7</h3>
+      <p>زر المربّعات بجانب المستويات يفتح المراحل. تنفتح المرحلة 2 بعد ${UNLOCK3} إجابات متتالية من أول محاولة في السلّم، وكل مرحلة بعدها بعد 5 إجابات متتالية في آخر مستوى من التي قبلها. افتح مرحلة يدويًا حين يصل طفلك إليها في الدروس:</p>
+      <div class="row">${[2, 3, 4, 5, 6, 7].map(k => `<button class="pb" data-ps="${k}" aria-pressed="${Games.openStages() >= k}">المرحلة ${k}</button>`).join('')}</div>
+      <p class="soft">المفتوح الآن: حتى المرحلة ${Games.openStages()}. فتح مرحلة يفتح ما قبلها ومستوياتها كلها.</p>
       <h3>الألبوم</h3>
       <p>${Math.min(S.album, STICKERS.length)} من ${STICKERS.length} ملصقًا. يحصل طفلك على ملصق مفاجئ في نهاية كل جلسة مدتها 5 دقائق، مهما كانت إجاباته. لا تعِده به مسبقًا: المكافأة المتوقَّعة قد تُضعف اهتمامه باللعب نفسه.</p>
       <h3>إعادة البدء</h3>
@@ -482,6 +499,8 @@ button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
   $('parent').addEventListener('click', e => {
     const g = e.target.closest('[data-g]');
     if (g) { if (+g.dataset.g === gateAns) { confirmReset = false; drawParent(); } else $('parent').classList.remove('on'); return; }
+    const ps = e.target.closest('[data-ps]');
+    if (ps) { for (let k = 2; k <= +ps.dataset.ps; k++) Games.openAll(k); drawLevels(); drawParent(); return; }
     const lb = e.target.closest('[data-pl]');
     if (lb) { const l = +lb.dataset.pl; S.open = Math.max(S.open, l); setLevel(l); drawParent(); return; }
     if (e.target.closest('#preset')) {

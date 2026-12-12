@@ -63,3 +63,17 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 .pairlab span{flex:1;text-align:center}
 .q-p .pair{max-width:180px;margin:6px 0}
 .q-p .pair svg{width:100%}
+.row{display:flex;gap:6px;justify-content:center;align-items:end}
+.row>div{flex:1;min-width:0;max-width:110px}
+.row svg{display:block;width:100%;height:auto}
+.rowbox{max-width:300px;margin:0 auto}
+.rowbox polygon{cursor:pointer}
+.q-p .row{max-width:220px;margin:6px 0}
+.steprow{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+.steprow>div{width:min(120px,28vw)}
+.steprow .row>div{max-width:none}
+.untried{border:1.5px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 14%,var(--bg));border-radius:10px;padding:10px 14px;margin:14px 0;font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:0 9px;background:color-mix(in srgb,var(--yellow) 30%,var(--bg));color:var(--ink);vertical-align:middle}
+.need{animation:pulse 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.12);filter:brightness(1.35)}}
+@media (prefers-reduced-motion:reduce){.need{animation:none;filter:brightness(1.4)}}
