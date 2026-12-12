@@ -217,7 +217,7 @@ window.Games = (function () {
     }
     choices.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.disabled || busy) return;
-      began = began || Date.now();
+      S.clock.tick();
       const ans = lev.kind === 'flash' ? result(P) : P.a;
       if (+b.dataset.v === ans) { done(miss === 0); return; }
       b.disabled = true; miss++;
@@ -242,7 +242,7 @@ window.Games = (function () {
     // ---- check («do» and «show») ----
     $('go').onclick = () => {
       if (busy || lev.kind === 'read' || lev.kind === 'flash') return;
-      began = began || Date.now();
+      S.clock.tick();
       const v = rods.get(), t = targets()[step];
       if (v === t) {
         rodsEl.classList.remove('yes'); void rodsEl.offsetWidth; rodsEl.classList.add('yes'); ghostOff();
@@ -284,19 +284,20 @@ window.Games = (function () {
         later(() => { fanfare(); $('ubadge').textContent = nextStage; $('ubadge').style.background = EDGE[nextStage]; $('unlock').classList.add('on'); }, 700);
         return;
       }
-      if (began && Date.now() - began > SESSION_MS) { later(end, 700); return; }
+      if (S.clock.tick() > SESSION_MS) { later(end, 700); return; }
       later(newProblem, lev.kind === 'show' || lev.kind === 'do' ? 1100 : 800);
     }
     $('ugo').onclick = () => { if (nextStage) { location.href = 'play.html?stage=' + nextStage; return; } $('unlock').classList.remove('on'); G.level = G.open; save(); drawLv(); newProblem(); };
 
     // ---- end of a session: a surprise sticker; its colour fills the screen ----
     function end() {
+      S.clock.reset();
       const i = Math.floor(Math.random() * STICKERS.length);
       $('sticker').innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${STICKERS[i].s}</svg>`;
       $('end').style.background = STICKERS[i].c; $('endcount').textContent = stars;
       $('end').classList.add('on'); fanfare();
     }
-    $('again').onclick = () => { $('end').classList.remove('on'); began = 0; newProblem(); };
+    $('again').onclick = () => { $('end').classList.remove('on'); newProblem(); };
 
     drawLv(); newProblem();
   }

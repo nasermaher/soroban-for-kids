@@ -250,5 +250,17 @@ window.Soroban = (function () {
   }
   const rnd = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 
-  return { svg, rod, quiz, pairSvg, pair, rowSvg, row, plan, movesText, drill, pick, rnd, digit, total };
+  // Active play time, kept on this device so a reload or a move between pages does not restart the 5 minutes.
+  // Each tick adds the gap since the last one only if it is under 60 s (a pause or a different day adds nothing).
+  const clock = {
+    tick() {
+      let c = { ms: 0, at: 0 }; try { c = Object.assign(c, JSON.parse(localStorage.getItem('sfk-clock'))); } catch (e) {}
+      const now = Date.now(); if (c.at && now - c.at > 0 && now - c.at < 60000) c.ms += now - c.at;
+      c.at = now; try { localStorage.setItem('sfk-clock', JSON.stringify(c)); } catch (e) {}
+      return c.ms;
+    },
+    reset() { try { localStorage.setItem('sfk-clock', JSON.stringify({ ms: 0, at: 0 })); } catch (e) {} }
+  };
+
+  return { clock, svg, rod, quiz, pairSvg, pair, rowSvg, row, plan, movesText, drill, pick, rnd, digit, total };
 })();

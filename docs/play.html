@@ -244,7 +244,7 @@ else {
 
   // ---- game state ----
   let target = 3, from = 0, misses = 0, started = 0, ended = false, ghostTimer = null, retry = null, ladderI = 0, mode = 'show', turn = 0, busy = false;
-  const begin = () => { if (!started) started = Date.now(); };
+  const begin = () => { Soroban.clock.tick(); };
   // Levels 1–3: one rod. Level 4 («10», lesson 3): two rods, tens on the left (Soroban.row).
   const r1 = Soroban.rod($('rod'), { onChange: () => { begin(); tick(); } });
   const r2 = Soroban.row($('rod2'), { n: 2, onChange: () => { begin(); tick(); } });
@@ -393,7 +393,7 @@ else {
 
   // ---- end of a session: a surprise sticker; its colour fills the screen ----
   const endSession = () => {
-    ended = true;
+    ended = true; Soroban.clock.reset();
     let i;
     // Collect in this device's random order; once all are collected, a random one that isn't the last shown.
     if (S.album < STICKERS.length) { i = S.order[S.album]; S.album++; }
@@ -417,7 +417,7 @@ else {
     setTimeout(() => {
       busy = false;
       if (unlocked) { fanfare(); $('ubadge').innerHTML = BADGES[unlocked - 1]; $('unlock').dataset.l = unlocked; $('unlock').classList.add('on'); drawLevels(); return; }
-      if (Date.now() - started > SESSION_MS) { endSession(); return; }
+      if (Soroban.clock.tick() > SESSION_MS) { endSession(); return; }
       nextTurn(); // the rod is NOT cleared: the child moves from the last number to the next
     }, 950);
   };
@@ -464,7 +464,7 @@ else {
     r.set(0); tone(440, 0, .15, .08);
     if (S.level === 3) { ladderI = 0; show(pick()); } else from = 0;
   };
-  $('again').onclick = () => { ended = false; started = Date.now(); $('end').classList.remove('on'); nextTurn(); };
+  $('again').onclick = () => { ended = false; $('end').classList.remove('on'); nextTurn(); };
   $('ugo').onclick = () => { $('unlock').classList.remove('on'); setLevel(+$('unlock').dataset.l); };
 
   // ---- album: collected stickers, the next one as a mystery shadow ----
